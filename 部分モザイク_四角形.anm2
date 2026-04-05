@@ -9,7 +9,6 @@
 --track@size_right:サイズ右,-2000,2000,0
 --track@mosaic:モザイク,1,2000,12
 --track@blur:ぼかし,0,1000,0
---filter
 
 obj.setanchor("posx,posy",0)
 

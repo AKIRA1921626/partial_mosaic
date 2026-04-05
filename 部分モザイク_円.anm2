@@ -7,7 +7,6 @@
 --track@boundary_blur:境界ぼかし,0,1000,0
 --track@mosaic:モザイク,1,2000,50
 --track@blur:ぼかし,0,1000,0
---filter
 
 obj.setanchor("posx,posy",0)
 
