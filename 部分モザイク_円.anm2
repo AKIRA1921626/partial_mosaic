@@ -1,0 +1,38 @@
+--track@posx:位置X,-2000,2000,0
+--track@posy:位置Y,-2000,2000,0
+--track@size:全体サイズ,0,2000,200
+--track@aspect:縦横比,-2000,2000,0
+--select@fig:図形=1,背景=0,円=1,四角形=2,三角形=3,五角形=4,六角形=5,星型=6,ハート=7
+--track@rotate:回転,-360,360,0
+--track@boundary_blur:境界ぼかし,0,1000,0
+--track@mosaic:モザイク,1,2000,50
+--track@blur:ぼかし,0,1000,0
+--filter
+
+obj.setanchor("posx,posy",0)
+
+local figure_names = {
+    [0] = "背景",
+    [1] = "円",
+    [2] = "四角形",
+    [3] = "三角形",
+    [4] = "五角形",
+    [5] = "六角形",
+    [6] = "星型",
+    [7] = "ハート"
+}
+
+obj.effect()
+obj.draw()
+obj.effect("ぼかし","範囲",blur,"縦横比",0.00,"光の強さ",0,"サイズ固定",0)
+obj.effect("モザイク","サイズ",mosaic,"タイル風",0)
+    obj.effect("マスク",
+    "X",posx,
+    "Y",posy,
+    "回転",rotate,
+    "サイズ",size,
+    "縦横比",aspect,
+    "ぼかし",boundary_blur,
+    "マスクの種類",figure_names[fig]
+    )
+obj.draw()
