@@ -1,5 +1,5 @@
---track@posx:位置X,-2000,2000,0
---track@posy:位置Y,-2000,2000,0
+--track@posx:位置X,-2000,2000,300
+--track@posy:位置Y,-2000,2000,-200
 --track@overall_size:全体サイズ,0,2000,200
 --track@width:幅,-2000,2000,0
 --track@high:高さ,-2000,2000,0
