@@ -1,5 +1,6 @@
---track@posx:位置X,-2000,2000,0
---track@posy:位置Y,-2000,2000,0
+--lable:加工
+--track@posx:位置X,-2000,2000,300
+--track@posy:位置Y,-2000,2000,-200
 --track@overall_size:全体サイズ,0,2000,200
 --track@width:幅,-2000,2000,0
 --track@high:高さ,-2000,2000,0
@@ -10,8 +11,37 @@
 --select@fig:図形=1,背景=0,円=1,四角形=2,三角形=3,五角形=4,六角形=5,星型=6,ハート=7
 --track@rotate:回転,-360,360,0
 --track@boundary_blur:境界ぼかし,0,1000,0
---track@mosaic:モザイク,1,2000,12
---track@blur:ぼかし,0,1000,0
+--track@mosaic:モザイク,1,2000,200
+--check@tile:タイル風,0
+
+--group:01. 時間+フレーム以上でモザイク停止,false
+--check@stop_chk:有効化,0
+--track@stop_sec:時間(秒),0,3600,0,0.01
+--track@stop_frm:フレーム,0,120,0,1
+--group
+
+--group:02. 時間+フレーム以上でモザイク開始,false
+--check@start_chk:有効化,0
+--track@start_sec:時間(秒),0,3600,0,0.01
+--track@start_frm:フレーム,0,120,0,1
+--group
+
+--group:03. 特定区間以上+未満のみ付与,false
+--check@int1_chk:有効化,0
+--track@int1_secA:開始時間(秒),0,3600,0,0.01
+--track@int1_frmA:開始フレーム,0,120,0,1
+--track@int1_secB:終了時間(秒),0,3600,0,0.01
+--track@int1_frmB:終了フレーム,0,120,0,1
+--gropu
+
+--group:04. 特定区間以上+未満のみ停止,false
+--check@int2_chk:有効化,0
+--track@int2_secA:開始時間(秒),0,3600,0,0.01
+--track@int2_frmA:開始フレーム,0,120,0,1
+--track@int2_secB:終了時間(秒),0,3600,0,0.01
+--track@int2_frmB:終了フレーム,0,120,0,1
+--group
+
 --[[pixelshader@psmain:
 Texture2D texOrig : register(t0);
 Texture2D texMosa : register(t1);
@@ -116,6 +146,51 @@ float4 psmain(float4 pos : SV_Position, float2 uv : TEXCOORD) : SV_Target {
 
 obj.setanchor("posx,posy",0)
 
+local visible = true
+local cur_t = obj.time
+local fps = obj.framerate
+
+-- 1. 終了時間（この時間を超えたら停止）
+if stop_chk == 1 then
+    local t_end = stop_sec + stop_frm / fps
+    if cur_t >= t_end then
+        visible = false
+    end
+end
+
+-- 2. 開始時間（この時間になるまでは停止）
+if start_chk == 1 then
+    local t_start = start_sec + start_frm / fps
+    if cur_t < t_start then
+        visible = false
+    end
+end
+
+-- 3. 特定区間のみ付与（この区間の外側なら停止）
+if int1_chk == 1 then
+    local ta = int1_secA + int1_frmA / fps
+    local tb = int1_secB + int1_frmB / fps
+    if cur_t < ta or cur_t >= tb then
+        visible = false
+    end
+end
+
+-- 4. 特定区間のみ停止（この区間の内側なら停止）
+if int2_chk == 1 then
+    local ta = int2_secA + int2_frmA / fps
+    local tb = int2_secB + int2_frmB / fps
+    if cur_t >= ta and cur_t < tb then
+        visible = false
+    end
+end
+
+-- いずれかの条件により「表示しない」と判定された場合は、何もエフェクトをかけずに終了
+if not visible then
+    obj.effect()
+    obj.draw()
+    return
+end
+
 local w = math.max(0, overall_size)
 local h = math.max(0, overall_size)
 
@@ -134,9 +209,8 @@ local bh = math.max(0, bottom - top)
 obj.effect()
 obj.copybuffer("cache:orig", "object")
 
--- 2. メインの画像（object）にぼかしやモザイクをかける
-obj.effect("ぼかし","範囲",blur,"縦横比",0.00,"光の強さ",0,"サイズ固定",0)
-obj.effect("モザイク","サイズ",mosaic,"タイル風",0)
+-- 2. メインの画像（object）にモザイクをかける
+obj.effect("モザイク","サイズ",mosaic,"タイル風",tile)
 
 -- 3. ピクセルシェーダーで描画。「cache:orig (元画像)」と「object (モザイク画像)」を引数に渡して合成
 local constants = { cx, cy, bw, bh, fig, rotate, boundary_blur, obj.w, obj.h }

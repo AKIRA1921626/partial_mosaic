@@ -1,3 +1,4 @@
+--lable:加工
 --track@posx:位置X,-2000,2000,300
 --track@posy:位置Y,-2000,2000,-200
 --track@overall_size:全体サイズ,0,2000,200
@@ -7,7 +8,8 @@
 --track@size_bottom:サイズ下,-2000,2000,0
 --track@size_left:サイズ左,-2000,2000,0
 --track@size_right:サイズ右,-2000,2000,0
---track@mosaic:モザイク,1,2000,12
+--track@mosaic:モザイク,1,2000,200
+--check@tile:タイル風,0
 --track@blur:ぼかし,0,1000,0
 
 obj.setanchor("posx,posy",0)
@@ -23,7 +25,7 @@ local cb = obj.h / 2 - posy - h / 2
 obj.effect()
 obj.draw()
 obj.effect("ぼかし","範囲",blur,"縦横比",0.00,"光の強さ",0,"サイズ固定",0)
-obj.effect("モザイク","サイズ",mosaic,"タイル風",0)
+obj.effect("モザイク","サイズ",mosaic,"タイル風",tile)
 obj.effect("クリッピング",
     "上",ct - size_top - high,
     "下",cb - size_bottom - high,

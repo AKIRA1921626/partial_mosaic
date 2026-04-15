@@ -1,3 +1,4 @@
+--lable:加工
 --track@posx:位置X,-2000,2000,300
 --track@posy:位置Y,-2000,2000,-200
 --track@size:全体サイズ,0,2000,200
@@ -5,7 +6,8 @@
 --select@fig:図形=1,背景=0,円=1,四角形=2,三角形=3,五角形=4,六角形=5,星型=6,ハート=7
 --track@rotate:回転,-360,360,0
 --track@boundary_blur:境界ぼかし,0,1000,0
---track@mosaic:モザイク,1,2000,50
+--track@mosaic:モザイク,1,2000,200
+--check@tile:タイル風,0
 --track@blur:ぼかし,0,1000,0
 
 obj.setanchor("posx,posy",0)
@@ -24,7 +26,7 @@ local figure_names = {
 obj.effect()
 obj.draw()
 obj.effect("ぼかし","範囲",blur,"縦横比",0.00,"光の強さ",0,"サイズ固定",0)
-obj.effect("モザイク","サイズ",mosaic,"タイル風",0)
+obj.effect("モザイク","サイズ",mosaic,"タイル風",tile)
     obj.effect("マスク",
     "X",posx,
     "Y",posy,
