@@ -1,4 +1,5 @@
 --lable:加工
+--group:基本設定
 --track@posx:位置X,-2000,2000,300
 --track@posy:位置Y,-2000,2000,-200
 --track@overall_size:全体サイズ,0,2000,200
@@ -13,33 +14,34 @@
 --track@boundary_blur:境界ぼかし,0,1000,0
 --track@mosaic:モザイク,1,2000,200
 --check@tile:タイル風,0
+--group
 
 --group:01. 時間+フレーム以上でモザイク停止,false
---check@stop_chk:有効化,0
---track@stop_sec:時間(秒),0,3600,0,0.01
---track@stop_frm:フレーム,0,120,0,1
+--check@stop_chk:01.有効化,0
+--track@stop_sec:01.時間(秒),0,3600,0,0.01
+--track@stop_frm:01.フレーム,0,120,0,1
 --group
 
 --group:02. 時間+フレーム以上でモザイク開始,false
---check@start_chk:有効化,0
---track@start_sec:時間(秒),0,3600,0,0.01
---track@start_frm:フレーム,0,120,0,1
+--check@start_chk:02.有効化,0
+--track@start_sec:02.時間(秒),0,3600,0,0.01
+--track@start_frm:02.フレーム,0,120,0,1
 --group
 
 --group:03. 特定区間以上+未満のみ付与,false
---check@int1_chk:有効化,0
---track@int1_secA:開始時間(秒),0,3600,0,0.01
---track@int1_frmA:開始フレーム,0,120,0,1
---track@int1_secB:終了時間(秒),0,3600,0,0.01
---track@int1_frmB:終了フレーム,0,120,0,1
+--check@int1_chk:03.有効化,0
+--track@int1_secA:03.開始時間(秒),0,3600,0,0.01
+--track@int1_frmA:03.開始フレーム,0,120,0,1
+--track@int1_secB:03.終了時間(秒),0,3600,0,0.01
+--track@int1_frmB:03.終了フレーム,0,120,0,1
 --gropu
 
 --group:04. 特定区間以上+未満のみ停止,false
---check@int2_chk:有効化,0
---track@int2_secA:開始時間(秒),0,3600,0,0.01
---track@int2_frmA:開始フレーム,0,120,0,1
---track@int2_secB:終了時間(秒),0,3600,0,0.01
---track@int2_frmB:終了フレーム,0,120,0,1
+--check@int2_chk:04.有効化,0
+--track@int2_secA:04.開始時間(秒),0,3600,0,0.01
+--track@int2_frmA:04.開始フレーム,0,120,0,1
+--track@int2_secB:04.終了時間(秒),0,3600,0,0.01
+--track@int2_frmB:04.終了フレーム,0,120,0,1
 --group
 
 --[[pixelshader@psmain:
@@ -146,45 +148,65 @@ float4 psmain(float4 pos : SV_Position, float2 uv : TEXCOORD) : SV_Target {
 
 obj.setanchor("posx,posy",0)
 
-local visible = true
 local cur_t = obj.time
 local fps = obj.framerate
 
--- 1. 終了時間（この時間を超えたら停止）
-if stop_chk == 1 then
-    local t_end = stop_sec + stop_frm / fps
-    if cur_t >= t_end then
-        visible = false
+-- 複数の変数で状態を独立して管理します
+local vis1_active = (stop_chk == 1 or stop_chk == true)
+local vis2_active = (start_chk == 1 or start_chk == true)
+local vis3_active = (int1_chk == 1 or int1_chk == true)
+local vis4_active = (int2_chk == 1 or int2_chk == true)
+
+local t1 = stop_sec + stop_frm / fps
+local t2 = start_sec + start_frm / fps
+local ta1 = int1_secA + int1_frmA / fps
+local tb1 = int1_secB + int1_frmB / fps
+local ta2 = int2_secA + int2_frmA / fps
+local tb2 = int2_secB + int2_frmB / fps
+
+local v1_show = (cur_t < t1)
+local v2_show = (cur_t >= t2)
+local v3_show = (cur_t >= ta1 and cur_t < tb1)
+local v4_show = not (cur_t >= ta2 and cur_t < tb2)
+
+-- これらを組み合わせて最終的な visible を決定します
+local base_show = nil
+
+-- 1と2の複合判定
+if vis1_active and vis2_active then
+    if t2 < t1 then
+        base_show = (v1_show and v2_show) -- 例: 2秒から開始、5秒で終了
+    else
+        base_show = (v1_show or v2_show)  -- 例: 2秒で停止、5秒から再開
+    end
+elseif vis1_active then
+    base_show = v1_show
+elseif vis2_active then
+    base_show = v2_show
+end
+
+-- 3の判定（特定区間を「追加(OR)」する）
+if vis3_active then
+    if base_show == nil then
+        base_show = v3_show
+    else
+        base_show = (base_show or v3_show)
     end
 end
 
--- 2. 開始時間（この時間になるまでは停止）
-if start_chk == 1 then
-    local t_start = start_sec + start_frm / fps
-    if cur_t < t_start then
-        visible = false
-    end
+-- もし1,2,3どれも使われていない場合は基本表示
+if base_show == nil then
+    base_show = true
 end
 
--- 3. 特定区間のみ付与（この区間の外側なら停止）
-if int1_chk == 1 then
-    local ta = int1_secA + int1_frmA / fps
-    local tb = int1_secB + int1_frmB / fps
-    if cur_t < ta or cur_t >= tb then
-        visible = false
-    end
+-- 4の判定（特定区間を「削る(AND)」）
+local visible = true
+if vis4_active then
+    visible = (base_show and v4_show)
+else
+    visible = base_show
 end
 
--- 4. 特定区間のみ停止（この区間の内側なら停止）
-if int2_chk == 1 then
-    local ta = int2_secA + int2_frmA / fps
-    local tb = int2_secB + int2_frmB / fps
-    if cur_t >= ta and cur_t < tb then
-        visible = false
-    end
-end
-
--- いずれかの条件により「表示しない」と判定された場合は、何もエフェクトをかけずに終了
 if not visible then
     obj.effect()
     obj.draw()
@@ -215,4 +237,4 @@ obj.effect("モザイク","サイズ",mosaic,"タイル風",tile)
 -- 3. ピクセルシェーダーで描画。「cache:orig (元画像)」と「object (モザイク画像)」を引数に渡して合成
 local constants = { cx, cy, bw, bh, fig, rotate, boundary_blur, obj.w, obj.h }
 obj.pixelshader("psmain", "object", {"cache:orig", "object"}, constants, "copy", "clamp")
-obj.draw()
+--obj.draw()
